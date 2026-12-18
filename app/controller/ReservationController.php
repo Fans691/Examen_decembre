@@ -26,7 +26,7 @@ final class ReservationController
         }
 
         $ecart = Dates::ecartJours($dateArrivee->format('Y-m-d'), $dateDepart->format('Y-m-d'));
-        if($ecart<= 1) {
+        if($ecart<= 0) {
             \page([
                 'message' => ['type' => 'erreur', 'texte' => 'La date de départ doit être après la date d\'arrivée.'],
                 'saisie' => (array) $donnees,
