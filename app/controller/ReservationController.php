@@ -9,6 +9,7 @@ use Bungalows\Model\Bungalow;
 final class ReservationController
 {
     private Bungalow $bungalowModel;
+
     public function devis(): void
     {
         $this->bungalowModel = new Bungalow(Base::ouvrir());
@@ -25,13 +26,15 @@ final class ReservationController
         }
 
         $ecart = Dates::ecartJours($dateArrivee->format('Y-m-d'), $dateDepart->format('Y-m-d'));
-        if($ecart <= 0) {
+        if($ecart<= 1) {
             \page([
                 'message' => ['type' => 'erreur', 'texte' => 'La date de départ doit être après la date d\'arrivée.'],
                 'saisie' => (array) $donnees,
             ]);
             return;
         }
+
+        $ecart -=1;
 
         $nbrAdultes = (int) $donnees->adultes;
         $nbrEnfants = (int) $donnees->enfants;
@@ -45,6 +48,7 @@ final class ReservationController
 
         $idBungalow = (int) $donnees->id_bungalow;
         $bungalow = $this->bungalowModel->getById($idBungalow);
+
         if($bungalow === null) {
             \page([
                 'message' => ['type' => 'erreur', 'texte' => 'Bungalow inconnu.'],
@@ -75,8 +79,12 @@ final class ReservationController
             return;
         }
 
+        $prix = $this->bungalowModel->getPrixSaison($arriveeStr, $departStr, (int) $bungalow['prix_base']);
+
         \page([
-            'message' => ['type' => 'ok', 'texte' => "Devis calculé pour $ecart nuits."],
+            'message' => ['type' => 'ok', 'texte' => "Devis calculé pour $ecart nuits 
+            \n prix unitaire : {$bungalow['prix_base']} Ar
+            \n prix total : $prix Ar"],
             'saisie' => (array) $donnees,
         ]);
 
