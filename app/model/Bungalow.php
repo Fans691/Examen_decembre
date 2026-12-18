@@ -109,12 +109,17 @@ final class Bungalow
     {
         $total = 0;
         for($date = $dateDebut; $date < $dateFin; $date = Dates::ajouter($date, 1)) {
-            $pourcentage = $this->pourcentagePour($date);
-            if($pourcentage === null) {
+            $saison = $this->pourcentagePour($date);
+            if($saison === null) {
                 return null;
             }
-            $total += $prixBase * $pourcentage / 100;
+            $jour = Dates::lire($date);
+            $jourSemaine = (int) $jour->format('N');
+            $estWeekend = $jourSemaine === 5 || $jourSemaine === 6;
+            $weekend = $estWeekend ? 120 : 100;
+            $prixNuit = $prixBase * $saison * $weekend / 10000;
+            $total += (int) round($prixNuit);
         }
-        return (int) round($total);
+        return $total;
     }
 }

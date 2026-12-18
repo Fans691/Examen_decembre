@@ -21,7 +21,8 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 1 |12h05| 1| R1| 7ec78b7| DateArrivee:18/12/26, DateDepart: 16/12/26 : Refus|aucun|
 | 2 | 12h49| 1| R3| 7cf465d| Nombre adulte:1, nombre enfant: 2, bungalows : Ylang => Validee| aucun|
 | 3 | 12h49| 1| R4| 7cf465d| Nombre adulte = 0 : refus| aucun|
-| 4 | 14h01| 1| R4| 7cf465d| Nombre adulte = 0 : refus| aucun|
+| 4 | 14h01| 1| R5| 92e166a| Datedebut:17/12/26 , DateFin: 18/12/26, prix: 360000 ar| aucun|
+| 5 | 14h01| 1| R5| 92e166a| Datedebut:17/12/26 , DateFin: 18/12/26, prix: 360000 ar| aucun|
 
 ## Relectures croisées
 
