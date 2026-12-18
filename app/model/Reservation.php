@@ -30,6 +30,31 @@ final class Reservation
 	}
 
 
+	public function enregistrer(Bungalow $bungalowModel, array $reservation): ?int
+	{
+		$this->db->exec('BEGIN IMMEDIATE');
+
+		try {
+			if (!$bungalowModel->estLibre($reservation['id_bungalow'], $reservation['arrivee'], $reservation['depart'])) {
+				$this->db->exec('ROLLBACK');
+				return null;
+			}
+
+			$requete = $this->db->prepare(
+				'INSERT INTO reservation (id_bungalow, nom_client, email, arrivee, depart, adultes, enfants, net, taxe, verse, cree_le)
+				 VALUES (:id_bungalow, :nom_client, :email, :arrivee, :depart, :adultes, :enfants, :net, :taxe, :verse, :cree_le)'
+			);
+			$requete->execute($reservation);
+			$id = (int) $this->db->lastInsertId();
+
+			$this->db->exec('COMMIT');
+			return $id;
+		} catch (\Throwable $erreur) {
+			$this->db->exec('ROLLBACK');
+			throw $erreur;
+		}
+	}
+
 	public function remiseLongueDuree(int $nombreNuits): int
 	{
 		return $this->pourcentageRemise('LONGUE_DUREE', $nombreNuits);

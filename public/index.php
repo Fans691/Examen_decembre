@@ -59,6 +59,7 @@ Flight::route('GET /', fn () => page());
 $reservations = new ReservationController();
 
 Flight::route('POST /devis', [$reservations, 'devis']);
+Flight::route('POST /reserver', [$reservations, 'reserver']);
 Flight::route('POST /annuler/@id', [$reservations, 'annuler']);
 
 Flight::start();
