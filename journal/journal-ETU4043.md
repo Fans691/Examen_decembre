@@ -22,8 +22,8 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 2 | 12h49| 1| R3| 7cf465d| Nombre adulte:1, nombre enfant: 2, bungalows : Ylang => Validee| aucun|
 | 3 | 12h49| 1| R4| 7cf465d| Nombre adulte = 0 : refus| aucun|
 | 4 | 14h01| 1| R5| a0693b1| Datedebut:17/12/26 , DateFin: 18/12/26, prix: 360000 ar| aucun|
-441c64a
 | 5 | 14h10| 1| R6| 441c64a| Datedebut:18/12/26 , DateFin: 19/12/26, prix: 3960000 ar| aucun|
+| 6 | 14h20| 1| R7| f1403b2| Datedebut:26/12/26 , DateFin: 28/12/26 => Séjour trop court : 5 nuits minimum | aucun|
 
 
 ## Relectures croisées
