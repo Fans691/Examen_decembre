@@ -29,4 +29,51 @@ final class Bungalow
 		return $bungalow === false ? null : $bungalow;
 	}
 
+	public function estLibre(int $idBungalow, string $arrivee, string $depart, ?int $ignorer = null): bool
+	{
+		return $this->reservationsEnConflit($idBungalow, $arrivee, $depart, $ignorer) === 0
+			&& $this->fermeturesEnConflit($idBungalow, $arrivee, $depart) === 0;
+	}
+
+	public function reservationsEnConflit(int $idBungalow, string $arrivee, string $depart, ?int $ignorer = null): int
+	{
+		$sql = "SELECT COUNT(*)
+				FROM reservation
+				WHERE id_bungalow = :bungalow
+				  AND statut = 'CONFIRMEE'
+				  AND arrivee < :depart
+				  AND depart > :arrivee";
+
+		$parametres = [
+			'bungalow' => $idBungalow,
+			'arrivee' => $arrivee,
+			'depart' => $depart,
+		];
+
+		if ($ignorer !== null) {
+			$sql .= ' AND id <> :ignorer';
+			$parametres['ignorer'] = $ignorer;
+		}
+
+		$requete = $this->db->prepare($sql);
+		$requete->execute($parametres);
+		return (int) $requete->fetchColumn();
+	}
+
+	public function fermeturesEnConflit(int $idBungalow, string $arrivee, string $depart): int
+	{
+		$sql = "SELECT COUNT(*)
+				FROM fermeture
+				WHERE id_bungalow = :bungalow
+				  AND debut < :depart
+				  AND fin > :arrivee";
+
+		$requete = $this->db->prepare($sql);
+		$requete->execute([
+			'bungalow' => $idBungalow,
+			'arrivee' => $arrivee,
+			'depart' => $depart,
+		]);
+		return (int) $requete->fetchColumn();
+	}
 }
