@@ -100,7 +100,6 @@ final class ReservationController
         // R8 : longue durée.
         $pourcentageLongueDuree = $reservationModel->remiseLongueDuree($ecart);
 
-        // R9 : fidélité, sauf si une nuit est en haute saison (saison du binôme).
         $sejoursTermines = $reservationModel->sejoursTermines((string) $donnees->email, \jourDuFormulaire());
         $coefficientSansFidelite = $reservationModel->coefficientSaisonSansFidelite();
         $hauteSaison = false;
@@ -111,17 +110,14 @@ final class ReservationController
         }
         $pourcentageFidelite = $reservationModel->remiseFidelite($sejoursTermines, $hauteSaison);
 
-        // R10 : la plus forte des deux, sans cumul.
         $retenue = $reservationModel->remiseRetenue($pourcentageLongueDuree, $pourcentageFidelite);
         $pourcentage = $retenue['pourcentage'];
         $montantRemise = $reservationModel->montantRemise($sousTotal, $pourcentage);
         $net = $sousTotal - $montantRemise;
 
-        // R11 : taxe de séjour, jamais remisée, payée sur place.
         $montantTaxe = $reservationModel->taxeSejour($nbrAdultes, $ecart);
         $total = $net + $montantTaxe;
 
-        // R12 : acompte payé en ligne, calculé sur le net (hors taxe).
         $montantAcompte = $reservationModel->acompte($net, $arriveeStr, \jourDuFormulaire());
 
         \page([
