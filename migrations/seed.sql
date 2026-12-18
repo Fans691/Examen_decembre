@@ -27,3 +27,6 @@ INSERT INTO remise (id, idTypeRemise, seuil, pourcentage) VALUES
  (2, 1, 14, 15),
  (3, 2, 2, 5),
  (4, 2, 5, 8);
+
+INSERT INTO taxeSejour (id, montantParAdulteNuit, nuitsMaximum) VALUES
+ (1, 2000, 7);

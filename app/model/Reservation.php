@@ -11,11 +11,6 @@ final class Reservation
 	{
 	}
 
-	/**
-	 * R9 : nombre de séjours terminés d'un client à la date du jour.
-	 * Séjour terminé = réservation CONFIRMEE dont le départ est le jour même ou avant.
-	 * Le courriel identifie le client : majuscules et espaces autour ignorés.
-	 */
 	public function sejoursTermines(string $email, string $jour): int
 	{
 		$requete = $this->db->prepare(
@@ -31,5 +26,83 @@ final class Reservation
 		]);
 
 		return (int) $requete->fetchColumn();
+	}
+
+
+	public function remiseLongueDuree(int $nombreNuits): int
+	{
+		return $this->pourcentageRemise('LONGUE_DUREE', $nombreNuits);
+	}
+
+	public function remiseFidelite(int $sejoursTermines, bool $hauteSaison): int
+	{
+		if ($hauteSaison) {
+			return 0;
+		}
+
+		return $this->pourcentageRemise('FIDELITE', $sejoursTermines);
+	}
+
+	public function coefficientSaisonSansFidelite(): ?int
+	{
+		$requete = $this->db->prepare("SELECT coefficientSaisonExclu FROM typeRemise WHERE code = 'FIDELITE'");
+		$requete->execute();
+		$coefficient = $requete->fetchColumn();
+
+		if ($coefficient === false || $coefficient === null) {
+			return null;
+		}
+
+		return (int) $coefficient;
+	}
+
+	public function remiseRetenue(int $longueDuree, int $fidelite): array
+	{
+		if ($longueDuree === 0 && $fidelite === 0) {
+			return ['type' => 'aucune', 'pourcentage' => 0];
+		}
+
+		if ($longueDuree >= $fidelite) {
+			return ['type' => 'longue durée', 'pourcentage' => $longueDuree];
+		}
+
+		return ['type' => 'fidélité', 'pourcentage' => $fidelite];
+	}
+
+	public function montantRemise(int $sousTotal, int $pourcentage): int
+	{
+		return intdiv($sousTotal * $pourcentage + 50, 100);
+	}
+
+	public function taxeSejour(int $adultes, int $nombreNuits): int
+	{
+		$requete = $this->db->prepare('SELECT montantParAdulteNuit, nuitsMaximum FROM taxeSejour WHERE id = 1');
+		$requete->execute();
+		$taxe = $requete->fetch();
+
+		$nuitsComptees = min($nombreNuits, (int) $taxe['nuitsMaximum']);
+
+		return $adultes * $nuitsComptees * (int) $taxe['montantParAdulteNuit'];
+	}
+
+	private function pourcentageRemise(string $code, int $valeur): int
+	{
+		$requete = $this->db->prepare(
+			'SELECT r.pourcentage
+			 FROM remise r
+			 JOIN typeRemise t ON t.id = r.idTypeRemise
+			 WHERE t.code = :code
+			   AND r.seuil <= :valeur
+			 ORDER BY r.seuil DESC
+			 LIMIT 1'
+		);
+		$requete->execute(['code' => $code, 'valeur' => $valeur]);
+		$pourcentage = $requete->fetchColumn();
+
+		if ($pourcentage === false) {
+			return 0;
+		}
+
+		return (int) $pourcentage;
 	}
 }

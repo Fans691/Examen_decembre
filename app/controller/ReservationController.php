@@ -8,7 +8,6 @@ use Bungalows\Dates;
 use Flight;
 use Bungalows\Model\Bungalow;
 use Bungalows\Model\Reservation;
-use Bungalows\Model\TypeRemise;
 
 final class ReservationController
 {
@@ -86,35 +85,31 @@ final class ReservationController
         $sousTotal = $this->bungalowModel->getPrixSaison($arriveeStr, $departStr, (int) $bungalow['prix_base']);
         $detail = [];
 
-        // Paliers et exclusion lus en base (tables typeRemise et remise).
-        $db = Base::ouvrir();
-        $typeRemiseModel = new TypeRemise($db);
-        $remise = new Remise(
-            $typeRemiseModel->paliers(TypeRemise::LONGUE_DUREE),
-            $typeRemiseModel->paliers(TypeRemise::FIDELITE)
-        );
+        $reservationModel = new Reservation(Base::ouvrir());
 
         // R8 : longue durée.
-        $pourcentageLongueDuree = $remise->pourcentageLongueDuree($ecart);
+        $pourcentageLongueDuree = $reservationModel->remiseLongueDuree($ecart);
 
-        // R9 : fidélité, non applicable si au moins une nuit est dans la saison exclue (saison du binôme).
-        $reservationModel = new Reservation($db);
+        // R9 : fidélité, sauf si une nuit est en haute saison (saison du binôme).
         $sejoursTermines = $reservationModel->sejoursTermines((string) $donnees->email, \jourDuFormulaire());
-        $coefficientExclu = $typeRemiseModel->coefficientSaisonExclu(TypeRemise::FIDELITE);
+        $coefficientSansFidelite = $reservationModel->coefficientSaisonSansFidelite();
         $hauteSaison = false;
         foreach (Dates::nuits($arriveeStr, $departStr) as $nuit) {
-            if ($coefficientExclu !== null && $this->bungalowModel->pourcentagePour($nuit) === $coefficientExclu) {
+            if ($coefficientSansFidelite !== null && $this->bungalowModel->pourcentagePour($nuit) === $coefficientSansFidelite) {
                 $hauteSaison = true;
-                break;
             }
         }
-        $pourcentageFidelite = $remise->pourcentageFidelite($sejoursTermines, $hauteSaison);
+        $pourcentageFidelite = $reservationModel->remiseFidelite($sejoursTermines, $hauteSaison);
 
         // R10 : la plus forte des deux, sans cumul.
-        $retenue = $remise->retenue($pourcentageLongueDuree, $pourcentageFidelite);
+        $retenue = $reservationModel->remiseRetenue($pourcentageLongueDuree, $pourcentageFidelite);
         $pourcentage = $retenue['pourcentage'];
-        $montantRemise = $remise->montant($sousTotal, $pourcentage);
+        $montantRemise = $reservationModel->montantRemise($sousTotal, $pourcentage);
         $net = $sousTotal - $montantRemise;
+
+        // R11 : taxe de séjour, jamais remisée, payée sur place.
+        $montantTaxe = $reservationModel->taxeSejour($nbrAdultes, $ecart);
+        $total = $net + $montantTaxe;
 
         \page([
             'message' => ['type' => 'ok', 'texte' => "Devis calculé pour $ecart nuits. Prix saisonnier total : $sousTotal Ar."],
@@ -129,6 +124,8 @@ final class ReservationController
                         ? ['Remise ' . $retenue['type'] . " ($pourcentage %)", $montantRemise]
                         : ['Remise', $hauteSaison && $sejoursTermines > 0 ? 'aucune (haute saison)' : 'aucune'],
                     ['Net', $net],
+                    ['Taxe de séjour (payée sur place)', $montantTaxe],
+                    ['Total', $total],
                 ],
                 'detail' => $detail,
                 'reservable' => false,

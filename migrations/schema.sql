@@ -65,3 +65,10 @@ CREATE TABLE remise (
     pourcentage  INTEGER NOT NULL CHECK (pourcentage BETWEEN 0 AND 100),
     UNIQUE (idTypeRemise, seuil)
 );
+
+-- Taxe de séjour (R11) : montant par adulte et par nuit, comptée sur les `nuitsMaximum` premières nuits.
+CREATE TABLE taxeSejour (
+    id                   INTEGER PRIMARY KEY,
+    montantParAdulteNuit INTEGER NOT NULL CHECK (montantParAdulteNuit >= 0),
+    nuitsMaximum         INTEGER NOT NULL CHECK (nuitsMaximum > 0)
+);
