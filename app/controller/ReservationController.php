@@ -3,8 +3,11 @@ declare(strict_types=1);
 
 namespace Bungalows;
 
+use Bungalows\Base;
+use Bungalows\Dates;
 use Flight;
 use Bungalows\Model\Bungalow;
+use Bungalows\Model\Reservation;
 
 final class ReservationController
 {
@@ -14,6 +17,8 @@ final class ReservationController
     {
         $this->bungalowModel = new Bungalow(Base::ouvrir());
         $donnees = Flight::request()->data;
+
+
 
         $dateArrivee = Dates::lire((string) $donnees->arrivee);
         $dateDepart = Dates::lire((string) $donnees->depart);
@@ -26,15 +31,13 @@ final class ReservationController
         }
 
         $ecart = Dates::ecartJours($dateArrivee->format('Y-m-d'), $dateDepart->format('Y-m-d'));
-        if($ecart<= 0) {
+        if($ecart <= 0) {
             \page([
                 'message' => ['type' => 'erreur', 'texte' => 'La date de départ doit être après la date d\'arrivée.'],
                 'saisie' => (array) $donnees,
             ]);
             return;
         }
-
-        $ecart -=1;
 
         $nbrAdultes = (int) $donnees->adultes;
         $nbrEnfants = (int) $donnees->enfants;
@@ -89,13 +92,58 @@ final class ReservationController
             return;
         }
 
-        $prix = $this->bungalowModel->getPrixSaison($arriveeStr, $departStr, (int) $bungalow['prix_base']);
+        $sousTotal = $this->bungalowModel->getPrixSaison($arriveeStr, $departStr, (int) $bungalow['prix_base']);
+        $detail = [];
+
+        $reservationModel = new Reservation(Base::ouvrir());
+
+        // R8 : longue durée.
+        $pourcentageLongueDuree = $reservationModel->remiseLongueDuree($ecart);
+
+        // R9 : fidélité, sauf si une nuit est en haute saison (saison du binôme).
+        $sejoursTermines = $reservationModel->sejoursTermines((string) $donnees->email, \jourDuFormulaire());
+        $coefficientSansFidelite = $reservationModel->coefficientSaisonSansFidelite();
+        $hauteSaison = false;
+        foreach (Dates::nuits($arriveeStr, $departStr) as $nuit) {
+            if ($coefficientSansFidelite !== null && $this->bungalowModel->pourcentagePour($nuit) === $coefficientSansFidelite) {
+                $hauteSaison = true;
+            }
+        }
+        $pourcentageFidelite = $reservationModel->remiseFidelite($sejoursTermines, $hauteSaison);
+
+        // R10 : la plus forte des deux, sans cumul.
+        $retenue = $reservationModel->remiseRetenue($pourcentageLongueDuree, $pourcentageFidelite);
+        $pourcentage = $retenue['pourcentage'];
+        $montantRemise = $reservationModel->montantRemise($sousTotal, $pourcentage);
+        $net = $sousTotal - $montantRemise;
+
+        // R11 : taxe de séjour, jamais remisée, payée sur place.
+        $montantTaxe = $reservationModel->taxeSejour($nbrAdultes, $ecart);
+        $total = $net + $montantTaxe;
+
+        // R12 : acompte payé en ligne, calculé sur le net (hors taxe).
+        $montantAcompte = $reservationModel->acompte($net, $arriveeStr, \jourDuFormulaire());
 
         \page([
-            'message' => ['type' => 'ok', 'texte' => "Devis calculé pour $ecart nuits 
-            \n prix unitaire : {$bungalow['prix_base']} Ar
-            \n prix total : $prix Ar"],
-            'saisie' => (array) $donnees,
+            'message' => ['type' => 'ok', 'texte' => "Devis calculé pour $ecart nuits. Prix saisonnier total : $sousTotal Ar."],
+            'saisie' => $donnees->getData(),
+            'resultat' => [
+                'erreurs' => [],
+                'lignes' => [
+                    ['Nombre de nuits', (string) $ecart],
+                    ['Sous-total', $sousTotal],
+                    ['Séjours terminés du client', (string) $sejoursTermines],
+                    $pourcentage > 0
+                        ? ['Remise ' . $retenue['type'] . " ($pourcentage %)", $montantRemise]
+                        : ['Remise', $hauteSaison && $sejoursTermines > 0 ? 'aucune (haute saison)' : 'aucune'],
+                    ['Net', $net],
+                    ['Taxe de séjour (payée sur place)', $montantTaxe],
+                    ['Total', $total],
+                    ['Acompte (payé en ligne)', $montantAcompte],
+                ],
+                'detail' => $detail,
+                'reservable' => false,
+            ],
         ]);
 
 

@@ -30,6 +30,8 @@ final class Bungalow
 		return $bungalow === false ? null : $bungalow;
 	}
 
+
+
 	public function estLibre(int $idBungalow, string $arrivee, string $depart, ?int $ignorer = null): bool
 	{
 		return $this->reservationsEnConflit($idBungalow, $arrivee, $depart, $ignorer) === 0
