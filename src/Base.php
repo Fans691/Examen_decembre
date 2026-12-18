@@ -18,7 +18,7 @@ final class Base
         $db = self::connexion('sqlite:' . $chemin);
         if ($nouvelle) {
             $db->exec(file_get_contents(self::RACINE . '/migrations/schema.sql'));
-            $db->exec(file_get_contents(self::RACINE . '/seed.sql'));
+            $db->exec(file_get_contents(self::RACINE . '/migrations/seed.sql'));
         }
         return $db;
     }
