@@ -1,37 +1,61 @@
 <?php
 declare(strict_types=1);
 
-use Bungalows\Base;
-use Bungalows\Dates;
+namespace Bungalows;
+
 use Flight;
+use Bungalows\Model\Bungalow;
 
 final class ReservationController
 {
+    private Bungalow $bungalowModel;
     public function devis(): void
     {
+        $this->bungalowModel = new Bungalow(Base::ouvrir());
         $donnees = Flight::request()->data;
-        $dates = new Dates();
 
-        $dateArrivee = $dates->lire((string) $donnees->arrivee);
-        $dateDepart = $dates->lire((string) $donnees->depart);
+        $dateArrivee = Dates::lire((string) $donnees->arrivee);
+        $dateDepart = Dates::lire((string) $donnees->depart);
         if($dateArrivee === null || $dateDepart === null) {
-            Flight::render('accueil', [
+            \page([
                 'message' => ['type' => 'erreur', 'texte' => 'Dates invalides.'],
                 'saisie' => (array) $donnees,
             ]);
             return;
         }
 
-        $ecart = $dates->ecartJours($dateArrivee->format('Y-m-d'), $dateDepart->format('Y-m-d'));
+        $ecart = Dates::ecartJours($dateArrivee->format('Y-m-d'), $dateDepart->format('Y-m-d'));
         if($ecart <= 0) {
-            Flight::render('accueil', [
+            \page([
                 'message' => ['type' => 'erreur', 'texte' => 'La date de départ doit être après la date d\'arrivée.'],
                 'saisie' => (array) $donnees,
             ]);
             return;
         }
 
-        Flight::render('saisie', [
+        $nbrAdultes = (int) $donnees->adultes;
+        $nbrEnfants = (int) $donnees->enfants;
+        if($nbrAdultes < 1) {
+            \page([
+                'message' => ['type' => 'erreur', 'texte' => 'Il doit y avoir au moins un adulte.'],
+                'saisie' => (array) $donnees,
+            ]);
+            return;
+        }
+
+        $nbrplaceOccupe = $nbrAdultes + ($nbrEnfants/2);
+        $bungalow = $this->bungalowModel->getById((int) $donnees->id_bungalow);
+        $nbrplaceLibre = $bungalow['capacite'];
+
+        if($nbrplaceLibre < $nbrplaceOccupe) {
+            \page([
+                'message' => ['type' => 'erreur', 'texte' => "Capacite insuffisant pour ce bungalow (capacite maximale : $nbrplaceLibre)"],
+                'saisie' => (array) $donnees,
+            ]);
+            return;
+        }
+
+        \page([
             'message' => ['type' => 'ok', 'texte' => "Devis calculé pour $ecart nuits."],
             'saisie' => (array) $donnees,
         ]);
