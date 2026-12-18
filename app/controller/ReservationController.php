@@ -82,8 +82,68 @@ final class ReservationController
 
     public function annuler(string $id): void
     {
+        $db = Base::ouvrir();
+        $reservationModel = new Reservation($db);
+        $bungalowModel = new Bungalow($db);
+        $dateAnnulation = \jourDuFormulaire();
+
+        // Chercher la réservation
         $idReservation = (int) $id;
-        // Appeler la logique d'annulation avec l'identifiant reçu.
+        $reservation = $reservationModel->getById($idReservation);
+
+        if ($reservation === null) {
+            \page([
+                'message' => ['type' => 'erreur', 'texte' => 'Réservation inconnue.'],
+            ]);
+            return;
+        }
+
+        if ($reservation['statut'] === 'ANNULEE') {
+            \page([
+                'message' => ['type' => 'erreur', 'texte' => 'Cette réservation est déjà annulée.'],
+            ]);
+            return;
+        }
+
+        // Séjour terminé : date d'annulation >= date de départ
+        if ($dateAnnulation >= $reservation['depart']) {
+            \page([
+                'message' => ['type' => 'erreur', 'texte' => 'Annulation impossible : le séjour est terminé.'],
+            ]);
+            return;
+        }
+
+        // R14 : la nuit d'arrivée est-elle en haute saison ?
+        $arriveeHauteSaison = $bungalowModel->pourcentagePour($reservation['arrivee']) === 150;
+
+        // R13 : calcul de la pénalité
+        $net = (int) $reservation['net'];
+        $verse = (int) $reservation['verse'];
+
+        $resultat = $reservationModel->penaliteAnnulation(
+            $net,
+            $reservation['arrivee'],
+            $dateAnnulation,
+            $arriveeHauteSaison
+        );
+
+        $penalite = $resultat['penalite'];
+        $remboursement = max(0, $verse - $penalite);
+        $resteDu = max(0, $penalite - $verse);
+
+        // Enregistrer l'annulation
+        $reservationModel->annuler($idReservation, $penalite, $remboursement, $dateAnnulation);
+
+        $pourcentage = $resultat['pourcentage'];
+        \page([
+            'message' => [
+                'type' => 'ok',
+                'texte' => "Réservation n°$idReservation annulée."
+                    . " Pénalité : $pourcentage % = $penalite Ar."
+                    . " Remboursement : $remboursement Ar."
+                    . ($resteDu > 0 ? " Reste dû : $resteDu Ar." : ''),
+            ],
+        ]);
     }
 
     private function calculer(): array

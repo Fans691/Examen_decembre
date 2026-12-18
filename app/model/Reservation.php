@@ -129,6 +129,74 @@ final class Reservation
 		return min($montant, $net);
 	}
 
+	public function getById(int $id): ?array
+	{
+		$requete = $this->db->prepare('SELECT * FROM reservation WHERE id = :id');
+		$requete->execute(['id' => $id]);
+		$reservation = $requete->fetch();
+
+		return $reservation === false ? null : $reservation;
+	}
+
+	public function penaliteAnnulation(int $net, string $arrivee, string $dateAnnulation, bool $arriveeHauteSaison): array
+	{
+		$joursAvant = Dates::ecartJours($dateAnnulation, $arrivee);
+
+		$pourcentage = $this->pourcentagePenalite($joursAvant, $arriveeHauteSaison);
+
+		$penalite = intdiv($net * $pourcentage + 50, 100);
+
+		return [
+			'pourcentage' => $pourcentage,
+			'penalite' => $penalite,
+		];
+	}
+
+	public function pourcentagePenalite(int $joursAvant, bool $hauteSaison): int
+	{
+		if ($hauteSaison) {
+			if ($joursAvant >= 28) {
+				return 0;
+			}
+			if ($joursAvant >= 14) {
+				return 30;
+			}
+			if ($joursAvant >= 4) {
+				return 70;
+			}
+			return 100;
+		}
+
+		if ($joursAvant >= 14) {
+			return 0;
+		}
+		if ($joursAvant >= 7) {
+			return 30;
+		}
+		if ($joursAvant >= 2) {
+			return 70;
+		}
+		return 100;
+	}
+
+	public function annuler(int $id, int $penalite, int $remboursement, string $dateAnnulation): void
+	{
+		$requete = $this->db->prepare(
+			"UPDATE reservation
+			 SET statut = 'ANNULEE',
+			     penalite = :penalite,
+			     remboursement = :remboursement,
+			     annulee_le = :dateAnnulation
+			 WHERE id = :id"
+		);
+		$requete->execute([
+			'id' => $id,
+			'penalite' => $penalite,
+			'remboursement' => $remboursement,
+			'dateAnnulation' => $dateAnnulation,
+		]);
+	}
+
 	private function pourcentageRemise(string $code, int $valeur): int
 	{
 		$requete = $this->db->prepare(
