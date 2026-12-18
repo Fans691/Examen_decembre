@@ -18,7 +18,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | N° | Date et heure | Niveau | Tâche réalisée | Hash du commit | Jeu d'essai vérifié | Remarque |
 |---|---|---|---|---|---|---|
 | 0 | *(exemple)* 18/12 10h50 | 1 | Contrôle de capacité (R3) | `a1b2c3d` | Vanille 2/5 : refus | Oubli de l'arrondi supérieur, corrigé |
-| 1 | 18/12 11h50 | 1 | Controle de chevauchement (R2) | | | |
+| 1 | 18/12 11h50 | 1 | Controle de chevauchement (R2) | 38701f6 | | |
 | 2 | | | | | | |
 | 3 | | | | | | |
 
@@ -36,6 +36,6 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 
 | Niveau | Étiquette Git | Hash |
 |---|---|---|
-| 1 | `niveau-1` | |
+| 1 | `niveau-1` |  92e166a |
 | 2 | `niveau-2` | |
 | 3 | `niveau-3` | |
