@@ -25,6 +25,7 @@ final class Base
         if (!$donneesPresentes) {
             $db->exec(file_get_contents(self::RACINE . '/migrations/seed.sql'));
         }
+        $db->exec(file_get_contents(self::RACINE . '/migrations/saison.sql'));
         return $db;
     }
 
@@ -33,6 +34,7 @@ final class Base
     {
         $db = self::connexion('sqlite::memory:');
         $db->exec(file_get_contents(self::RACINE . '/migrations/schema.sql'));
+        $db->exec(file_get_contents(self::RACINE . '/migrations/saison.sql'));
         return $db;
     }
 

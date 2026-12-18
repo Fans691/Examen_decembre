@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Bungalows\Model;
 
+use Bungalows\Dates;
 use PDO;
 
 final class Bungalow
@@ -76,4 +77,44 @@ final class Bungalow
 		]);
 		return (int) $requete->fetchColumn();
 	}
+
+    public function pourcentagePour(string $dat): ?int
+    {
+        $dateLue = Dates::lire($dat);
+        if ($dateLue === null) {
+            return null;
+        }
+
+        $jourDate = (int) $dateLue->format('md');
+        $saisons = $this->db->query(
+            'SELECT moisDebut, jourDebut, moisFin, jourFin, pourcentage FROM saison'
+        )->fetchAll();
+
+        foreach ($saisons as $saison) {
+            $debut = (int) $saison['moisDebut'] * 100 + (int) $saison['jourDebut'];
+            $fin = (int) $saison['moisFin'] * 100 + (int) $saison['jourFin'];
+            $dansPeriode = $debut <= $fin
+                ? $jourDate >= $debut && $jourDate <= $fin
+                : $jourDate >= $debut || $jourDate <= $fin;
+
+            if ($dansPeriode) {
+                return (int) $saison['pourcentage'];
+            }
+        }
+
+        return null;
+    }
+    
+    public function getPrixSaison(string $dateDebut, string $dateFin, int $prixBase): ?int
+    {
+        $total = 0;
+        for($date = $dateDebut; $date < $dateFin; $date = Dates::ajouter($date, 1)) {
+            $pourcentage = $this->pourcentagePour($date);
+            if($pourcentage === null) {
+                return null;
+            }
+            $total += $prixBase * $pourcentage / 100;
+        }
+        return (int) round($total);
+    }
 }
