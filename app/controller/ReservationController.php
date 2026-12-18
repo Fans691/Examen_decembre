@@ -11,6 +11,7 @@ use Bungalows\Model\Bungalow;
 final class ReservationController
 {
     private Bungalow $bungalowModel;
+
     public function devis(): void
     {
         $this->bungalowModel = new Bungalow(Base::ouvrir());
@@ -29,13 +30,15 @@ final class ReservationController
         }
 
         $ecart = Dates::ecartJours($dateArrivee->format('Y-m-d'), $dateDepart->format('Y-m-d'));
-        if($ecart <= 0) {
+        if($ecart<= 1) {
             \page([
                 'message' => ['type' => 'erreur', 'texte' => 'La date de départ doit être après la date d\'arrivée.'],
                 'saisie' => (array) $donnees,
             ]);
             return;
         }
+
+        $ecart -=1;
 
         $nbrAdultes = (int) $donnees->adultes;
         $nbrEnfants = (int) $donnees->enfants;
@@ -49,6 +52,7 @@ final class ReservationController
 
         $idBungalow = (int) $donnees->id_bungalow;
         $bungalow = $this->bungalowModel->getById($idBungalow);
+
         if($bungalow === null) {
             \page([
                 'message' => ['type' => 'erreur', 'texte' => 'Bungalow inconnu.'],
@@ -79,13 +83,8 @@ final class ReservationController
             return;
         }
 
-        $prixNuit = (int) $bungalow['prix_base'];
+        $sousTotal = $this->bungalowModel->getPrixSaison($arriveeStr, $departStr, (int) $bungalow['prix_base']);
         $detail = [];
-        $sousTotal = 0;
-        foreach (Dates::nuits($arriveeStr, $departStr) as $nuit) {
-            $detail[] = [$nuit, $prixNuit];
-            $sousTotal += $prixNuit;
-        }
 
         $configRemises = require __DIR__ . '/../config/remises.php';
         $remise = new Remise($configRemises['longue_duree']);
@@ -94,7 +93,7 @@ final class ReservationController
         $net = $sousTotal - $montantRemise;
 
         \page([
-            'message' => ['type' => 'ok', 'texte' => "Devis calculé pour $ecart nuits."],
+            'message' => ['type' => 'ok', 'texte' => "Devis calculé pour $ecart nuits. Prix saisonnier total : $sousTotal Ar."],
             'saisie' => $donnees->getData(),
             'resultat' => [
                 'erreurs' => [],
