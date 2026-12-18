@@ -14,10 +14,15 @@ final class Base
     public static function ouvrir(): PDO
     {
         $chemin = self::RACINE . '/data/bungalows.sqlite';
-        $nouvelle = !file_exists($chemin);
         $db = self::connexion('sqlite:' . $chemin);
-        if ($nouvelle) {
+        $schemaPresent = (int) $db->query(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'bungalow'"
+        )->fetchColumn() > 0;
+        if (!$schemaPresent) {
             $db->exec(file_get_contents(self::RACINE . '/migrations/schema.sql'));
+        }
+        $donneesPresentes = (int) $db->query('SELECT COUNT(*) FROM bungalow')->fetchColumn() > 0;
+        if (!$donneesPresentes) {
             $db->exec(file_get_contents(self::RACINE . '/migrations/seed.sql'));
         }
         return $db;
@@ -27,7 +32,7 @@ final class Base
     public static function enMemoire(): PDO
     {
         $db = self::connexion('sqlite::memory:');
-        $db->exec(file_get_contents(self::RACINE . '/schema.sql'));
+        $db->exec(file_get_contents(self::RACINE . '/migrations/schema.sql'));
         return $db;
     }
 
