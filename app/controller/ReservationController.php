@@ -43,13 +43,34 @@ final class ReservationController
             return;
         }
 
+        $idBungalow = (int) $donnees->id_bungalow;
+        $bungalow = $this->bungalowModel->getById($idBungalow);
+        if($bungalow === null) {
+            \page([
+                'message' => ['type' => 'erreur', 'texte' => 'Bungalow inconnu.'],
+                'saisie' => (array) $donnees,
+            ]);
+            return;
+        }
+
         $nbrplaceOccupe = $nbrAdultes + ($nbrEnfants/2);
-        $bungalow = $this->bungalowModel->getById((int) $donnees->id_bungalow);
         $nbrplaceLibre = $bungalow['capacite'];
 
         if($nbrplaceLibre < $nbrplaceOccupe) {
             \page([
                 'message' => ['type' => 'erreur', 'texte' => "Capacite insuffisant pour ce bungalow (capacite maximale : $nbrplaceLibre)"],
+                'saisie' => (array) $donnees,
+            ]);
+            return;
+        }
+
+        $disponibilite = new Disponibilite(Base::ouvrir());
+        $arriveeStr = $dateArrivee->format('Y-m-d');
+        $departStr = $dateDepart->format('Y-m-d');
+        if(!$disponibilite->estLibre($idBungalow, $arriveeStr, $departStr)) {
+            $nomBungalow = $bungalow['nom'];
+            \page([
+                'message' => ['type' => 'erreur', 'texte' => "Bungalow $nomBungalow indisponible : au moins une nuit du séjour est déjà réservée ou le bungalow est fermé."],
                 'saisie' => (array) $donnees,
             ]);
             return;
