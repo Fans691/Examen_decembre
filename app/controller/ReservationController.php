@@ -79,6 +79,16 @@ final class ReservationController
             return;
         }
 
+        $nbrNuits = Dates::ecartJours($arriveeStr, $departStr);
+        $nuitsMinimum = $this->bungalowModel->sejourMinimal($arriveeStr, $departStr);
+        if ($nbrNuits < $nuitsMinimum) {
+            \page([
+                'message' => ['type' => 'erreur', 'texte' => "Séjour trop court : $nuitsMinimum nuits minimum requises pour ces dates (vous avez demandé $nbrNuits nuits)."],
+                'saisie' => (array) $donnees,
+            ]);
+            return;
+        }
+
         $prix = $this->bungalowModel->getPrixSaison($arriveeStr, $departStr, (int) $bungalow['prix_base']);
 
         \page([
