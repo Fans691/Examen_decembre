@@ -1,7 +1,7 @@
 # Notes du binôme
 
-**Binôme :** Prénom NOM (A) et Prénom NOM (B)
-**Groupe / classe :**
+**Binôme :** Fanilo Tsitohaina ANDRIAMIADANARIVO (A) et Bariaina Mahenitsoa Parson ANDRIAMAHASETRA (B)
+**Groupe / classe :** P18-A P18-B
 
 ## Répartition du travail
 
