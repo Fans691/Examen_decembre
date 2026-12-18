@@ -64,10 +64,9 @@ final class ReservationController
             return;
         }
 
-        $disponibilite = new Disponibilite(Base::ouvrir());
         $arriveeStr = $dateArrivee->format('Y-m-d');
         $departStr = $dateDepart->format('Y-m-d');
-        if(!$disponibilite->estLibre($idBungalow, $arriveeStr, $departStr)) {
+        if(!$this->bungalowModel->estLibre($idBungalow, $arriveeStr, $departStr)) {
             $nomBungalow = $bungalow['nom'];
             \page([
                 'message' => ['type' => 'erreur', 'texte' => "Bungalow $nomBungalow indisponible : au moins une nuit du séjour est déjà réservée ou le bungalow est fermé."],
