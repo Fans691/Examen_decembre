@@ -18,12 +18,14 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | N° | Date et heure | Niveau | Tâche réalisée | Hash du commit | Jeu d'essai vérifié | Remarque |
 |---|---|---|---|---|---|---|
 | 0 | *(exemple)* 18/12 10h50 | 1 | Contrôle de capacité (R3) | `a1b2c3d` | Vanille 2/5 : refus | Oubli de l'arrondi supérieur, corrigé |
-| 1 |12h05| 1| R1| 7ec78b7| DateArrivee:18/12/26, DateDepart: 16/12/26 : Refus|aucun|
-| 2 | 12h49| 1| R3| 7cf465d| Nombre adulte:1, nombre enfant: 2, bungalows : Ylang => Validee| aucun|
-| 3 | 12h49| 1| R4| 7cf465d| Nombre adulte = 0 : refus| aucun|
-| 4 | 14h01| 1| R5| a0693b1| Datedebut:17/12/26 , DateFin: 18/12/26, prix: 360000 ar| aucun|
-| 5 | 14h10| 1| R6| 441c64a| Datedebut:18/12/26 , DateFin: 19/12/26, prix: 3960000 ar| aucun|
-| 6 | 14h20| 1| R7| f1403b2| Datedebut:26/12/26 , DateFin: 28/12/26 => Séjour trop court : 5 nuits minimum | aucun|
+| 1 | 18/12 12h05 | 1 | Validation des dates (R1) | `7ec78b7` | Ylang 18/12/26 → 16/12/26, 2/0 : refus (départ avant arrivée) | aucun |
+| 2 | 18/12 12h49 | 1 | Contrôle de capacité (R3) | `7cf465d` | Ylang 10 → 13/02/27, 1/2 : accepté (1 + 1 = 2 places) | aucun |
+| 3 | 18/12 12h49 | 1 | Au moins un adulte (R4) | `7cf465d` | Vanille 10 → 13/02/27, 0/1 : refus (aucun adulte) | aucun |
+| 4 | 18/12 14h01 | 2 | Tarification saison (R5) | `a0693b1` | Ylang 17 → 18/12/26, 2/0 : 1 nuit basse saison, 120 000 Ar | aucun |
+| 5 | 18/12 14h10 | 2 | Majoration week-end (R6) | `441c64a` | Ylang 18 → 19/12/26 (vendredi), 2/0 : 144 000 Ar (120 000 × 120 %) | aucun |
+| 6 | 18/12 14h25 | 2 | Séjour minimal (R7) | `f1403b2` | Vanille 26 → 28/12/26, 2/0 : refus (5 nuits minimum, fêtes) | aucun |
+| 7 | 18/12 14h57 | 3 | Pénalité d'annulation (R13) | `b51c68e` | Rakoto Ylang 10 → 14/01/27, annulé le 03/01 : 30 % = 136 800 Ar, remb. 200 Ar | aucun |
+| 8 | 18/12 14h57 | 3 | Annulation haute saison (R14) | `b51c68e` | Vanille 10 → 15/08/27, annulé le 28/07 : 70 % = 1 020 600 Ar (seuils doublés) | aucun |
 
 
 ## Relectures croisées
@@ -41,5 +43,5 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | Niveau | Étiquette Git | Hash |
 |---|---|---|
 | 1 | `niveau-1` | 92e166a|
-| 2 | `niveau-2` | |
+| 2 | `niveau-2` | 92ce7db|
 | 3 | `niveau-3` | |
