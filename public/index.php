@@ -4,6 +4,8 @@ declare(strict_types=1);
 // Lancer : php -S localhost:8000 -t public   (depuis le dossier du projet)
 require __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../app/model/Bungalow.php';
+require_once __DIR__ . '/../app/model/Reservation.php';
+require_once __DIR__ . '/../app/model/TypeRemise.php';
 require_once __DIR__ . '/../app/controller/ReservationController.php';
 
 use Bungalows\Base;

@@ -7,6 +7,8 @@ use Bungalows\Base;
 use Bungalows\Dates;
 use Flight;
 use Bungalows\Model\Bungalow;
+use Bungalows\Model\Reservation;
+use Bungalows\Model\TypeRemise;
 
 final class ReservationController
 {
@@ -30,15 +32,13 @@ final class ReservationController
         }
 
         $ecart = Dates::ecartJours($dateArrivee->format('Y-m-d'), $dateDepart->format('Y-m-d'));
-        if($ecart<= 1) {
+        if($ecart <= 0) {
             \page([
                 'message' => ['type' => 'erreur', 'texte' => 'La date de départ doit être après la date d\'arrivée.'],
                 'saisie' => (array) $donnees,
             ]);
             return;
         }
-
-        $ecart -=1;
 
         $nbrAdultes = (int) $donnees->adultes;
         $nbrEnfants = (int) $donnees->enfants;
@@ -86,9 +86,33 @@ final class ReservationController
         $sousTotal = $this->bungalowModel->getPrixSaison($arriveeStr, $departStr, (int) $bungalow['prix_base']);
         $detail = [];
 
-        $configRemises = require __DIR__ . '/../config/remises.php';
-        $remise = new Remise($configRemises['longue_duree']);
-        $pourcentage = $remise->pourcentageLongueDuree($ecart);
+        // Paliers et exclusion lus en base (tables typeRemise et remise).
+        $db = Base::ouvrir();
+        $typeRemiseModel = new TypeRemise($db);
+        $remise = new Remise(
+            $typeRemiseModel->paliers(TypeRemise::LONGUE_DUREE),
+            $typeRemiseModel->paliers(TypeRemise::FIDELITE)
+        );
+
+        // R8 : longue durée.
+        $pourcentageLongueDuree = $remise->pourcentageLongueDuree($ecart);
+
+        // R9 : fidélité, non applicable si au moins une nuit est dans la saison exclue (saison du binôme).
+        $reservationModel = new Reservation($db);
+        $sejoursTermines = $reservationModel->sejoursTermines((string) $donnees->email, \jourDuFormulaire());
+        $coefficientExclu = $typeRemiseModel->coefficientSaisonExclu(TypeRemise::FIDELITE);
+        $hauteSaison = false;
+        foreach (Dates::nuits($arriveeStr, $departStr) as $nuit) {
+            if ($coefficientExclu !== null && $this->bungalowModel->pourcentagePour($nuit) === $coefficientExclu) {
+                $hauteSaison = true;
+                break;
+            }
+        }
+        $pourcentageFidelite = $remise->pourcentageFidelite($sejoursTermines, $hauteSaison);
+
+        // R10 : la plus forte des deux, sans cumul.
+        $retenue = $remise->retenue($pourcentageLongueDuree, $pourcentageFidelite);
+        $pourcentage = $retenue['pourcentage'];
         $montantRemise = $remise->montant($sousTotal, $pourcentage);
         $net = $sousTotal - $montantRemise;
 
@@ -100,7 +124,10 @@ final class ReservationController
                 'lignes' => [
                     ['Nombre de nuits', (string) $ecart],
                     ['Sous-total', $sousTotal],
-                    [$pourcentage > 0 ? "Remise longue durée ($pourcentage %)" : 'Remise', $pourcentage > 0 ? $montantRemise : 'aucune'],
+                    ['Séjours terminés du client', (string) $sejoursTermines],
+                    $pourcentage > 0
+                        ? ['Remise ' . $retenue['type'] . " ($pourcentage %)", $montantRemise]
+                        : ['Remise', $hauteSaison && $sejoursTermines > 0 ? 'aucune (haute saison)' : 'aucune'],
                     ['Net', $net],
                 ],
                 'detail' => $detail,

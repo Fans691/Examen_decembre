@@ -47,3 +47,21 @@ CREATE TABLE saison(
     jourFin     INTEGER NOT NULL CHECK (jourFin BETWEEN 1 AND 31),
     pourcentage INTEGER NOT NULL CHECK (pourcentage IN (100, 120, 150))
 );
+
+-- Remises (R8, R9).
+CREATE TABLE typeRemise (
+    id                     INTEGER PRIMARY KEY,
+    code                   TEXT NOT NULL UNIQUE,
+    libelle                TEXT NOT NULL,
+    -- Coefficient de saison (table saison) qui rend la remise non applicable ; NULL = toujours applicable.
+    coefficientSaisonExclu INTEGER
+);
+
+-- Palier : à partir de `seuil` (nuits pour la longue durée, séjours terminés pour la fidélité), `pourcentage` de remise.
+CREATE TABLE remise (
+    id           INTEGER PRIMARY KEY,
+    idTypeRemise INTEGER NOT NULL REFERENCES typeRemise(id),
+    seuil        INTEGER NOT NULL CHECK (seuil > 0),
+    pourcentage  INTEGER NOT NULL CHECK (pourcentage BETWEEN 0 AND 100),
+    UNIQUE (idTypeRemise, seuil)
+);
