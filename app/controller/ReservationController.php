@@ -26,7 +26,7 @@ final class ReservationController
         }
 
         $ecart = Dates::ecartJours($dateArrivee->format('Y-m-d'), $dateDepart->format('Y-m-d'));
-        if($ecart<= 1) {
+        if($ecart<= 0) {
             \page([
                 'message' => ['type' => 'erreur', 'texte' => 'La date de départ doit être après la date d\'arrivée.'],
                 'saisie' => (array) $donnees,
@@ -74,6 +74,16 @@ final class ReservationController
             $nomBungalow = $bungalow['nom'];
             \page([
                 'message' => ['type' => 'erreur', 'texte' => "Bungalow $nomBungalow indisponible : au moins une nuit du séjour est déjà réservée ou le bungalow est fermé."],
+                'saisie' => (array) $donnees,
+            ]);
+            return;
+        }
+
+        $nbrNuits = Dates::ecartJours($arriveeStr, $departStr);
+        $nuitsMinimum = $this->bungalowModel->sejourMinimal($arriveeStr, $departStr);
+        if ($nbrNuits < $nuitsMinimum) {
+            \page([
+                'message' => ['type' => 'erreur', 'texte' => "Séjour trop court : $nuitsMinimum nuits minimum requises pour ces dates (vous avez demandé $nbrNuits nuits)."],
                 'saisie' => (array) $donnees,
             ]);
             return;

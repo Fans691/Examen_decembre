@@ -105,16 +105,54 @@ final class Bungalow
         return null;
     }
     
+    public function sejourMinimal(string $arrivee, string $depart): int
+    {
+        $nuits = Dates::nuits($arrivee, $depart);
+
+        $contientFetes = false;
+        $contientHauteSaison = false;
+
+        foreach ($nuits as $nuit) {
+            $moisJour = (int) Dates::lire($nuit)->format('md');
+
+            // 24 décembre au 31 décembre, ou 1er janvier 
+            if ($moisJour >= 1224 || $moisJour <= 101) {
+                $contientFetes = true;
+            }
+
+            // Haute saison = pourcentage de 150 
+            $pourcentage = $this->pourcentagePour($nuit);
+            if ($pourcentage === 150) {
+                $contientHauteSaison = true;
+            }
+        }
+
+        if ($contientFetes) {
+            return 5;
+        }
+
+        if ($contientHauteSaison) {
+            return 3;
+        }
+
+        return 1;
+    }
+
     public function getPrixSaison(string $dateDebut, string $dateFin, int $prixBase): ?int
     {
         $total = 0;
         for($date = $dateDebut; $date < $dateFin; $date = Dates::ajouter($date, 1)) {
-            $pourcentage = $this->pourcentagePour($date);
-            if($pourcentage === null) {
+            $saison = $this->pourcentagePour($date);
+            if($saison === null) {
                 return null;
             }
-            $total += $prixBase * $pourcentage / 100;
+            $jour = Dates::lire($date);
+            $jourSemaine = (int) $jour->format('N');
+            $estWeekend = $jourSemaine === 5 || $jourSemaine === 6;
+            $weekend = $estWeekend ? 120 : 100;
+            $prixNuit = $prixBase * $saison * $weekend / 10000;
+            $total += (int) round($prixNuit);
         }
-        return (int) round($total);
+        return $total;
     }
 }
