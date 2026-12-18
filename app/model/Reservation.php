@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Bungalows\Model;
 
+use Bungalows\Dates;
 use PDO;
 
 final class Reservation
@@ -83,6 +84,24 @@ final class Reservation
 		$nuitsComptees = min($nombreNuits, (int) $taxe['nuitsMaximum']);
 
 		return $adultes * $nuitsComptees * (int) $taxe['montantParAdulteNuit'];
+	}
+
+	public function acompte(int $net, string $arrivee, string $jour): int
+	{
+		$requete = $this->db->prepare('SELECT pourcentage, arrondi, joursAvantArrivee FROM acompte WHERE id = 1');
+		$requete->execute();
+		$acompte = $requete->fetch();
+
+		if (Dates::ecartJours($jour, $arrivee) < (int) $acompte['joursAvantArrivee']) {
+			return $net;
+		}
+
+		$pourcentage = (int) $acompte['pourcentage'];
+		$arrondi = (int) $acompte['arrondi'];
+		$diviseur = 100 * $arrondi;
+		$montant = intdiv($net * $pourcentage + $diviseur - 1, $diviseur) * $arrondi;
+
+		return min($montant, $net);
 	}
 
 	private function pourcentageRemise(string $code, int $valeur): int

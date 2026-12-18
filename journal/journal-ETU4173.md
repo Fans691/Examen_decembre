@@ -20,8 +20,8 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 0 | *(exemple)* 18/12 10h50 | 1 | Contrôle de capacité (R3) | `a1b2c3d` | Vanille 2/5 : refus | Oubli de l'arrondi supérieur, corrigé |
 | 1 | 18/12 11h50 | 1 | Controle de chevauchement (R2) | 38701f6 | Reservation qui chevauche refus  | |
 | 2 | 18/12 14h50 | 2 | Remise longue duree pour nuit (R8) | eb38993 | Nuit + 10 remises sur  Ylang| |
-| 3 | 18/12 15h25 | 2 | Remise de fidélité (R9) | 8a7d1b1 | Faly : 8 %, Rakoto : 5 %, juillet : aucune | Saison du binôme réutilisée |
-| 4 | 18/12 15h25 | 2 | Choix de la remise la plus forte (R10) | 8a7d1b1 | C : longue durée 10 % retenue | Fait avec R9 |
+| 3 | 18/12 15h25 | 2 | Choix de la remise la plus forte (R10) | 8a7d1b1 | C : longue durée 10 % retenue | Fait avec R9 |
+| 4 | 18/12 15h45 | 2 | Taxe de séjour (R11) | a7226e3 | A : 12 000, D : 30 000, F : 28 000 | Enfants exonérés, 7 nuits max |
 | 5 | | | | | | |
 
 ## Relectures croisées

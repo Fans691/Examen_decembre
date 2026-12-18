@@ -30,3 +30,6 @@ INSERT INTO remise (id, idTypeRemise, seuil, pourcentage) VALUES
 
 INSERT INTO taxeSejour (id, montantParAdulteNuit, nuitsMaximum) VALUES
  (1, 2000, 7);
+
+INSERT INTO acompte (id, pourcentage, arrondi, joursAvantArrivee) VALUES
+ (1, 30, 1000, 7);

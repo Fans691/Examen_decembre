@@ -111,6 +111,9 @@ final class ReservationController
         $montantTaxe = $reservationModel->taxeSejour($nbrAdultes, $ecart);
         $total = $net + $montantTaxe;
 
+        // R12 : acompte payé en ligne, calculé sur le net (hors taxe).
+        $montantAcompte = $reservationModel->acompte($net, $arriveeStr, \jourDuFormulaire());
+
         \page([
             'message' => ['type' => 'ok', 'texte' => "Devis calculé pour $ecart nuits. Prix saisonnier total : $sousTotal Ar."],
             'saisie' => $donnees->getData(),
@@ -126,6 +129,7 @@ final class ReservationController
                     ['Net', $net],
                     ['Taxe de séjour (payée sur place)', $montantTaxe],
                     ['Total', $total],
+                    ['Acompte (payé en ligne)', $montantAcompte],
                 ],
                 'detail' => $detail,
                 'reservable' => false,

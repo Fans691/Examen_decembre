@@ -72,3 +72,12 @@ CREATE TABLE taxeSejour (
     montantParAdulteNuit INTEGER NOT NULL CHECK (montantParAdulteNuit >= 0),
     nuitsMaximum         INTEGER NOT NULL CHECK (nuitsMaximum > 0)
 );
+
+-- Acompte (R12) : `pourcentage` du net, arrondi au multiple supérieur de `arrondi`, sans dépasser le net.
+-- Net entier exigé si l'arrivée est dans moins de `joursAvantArrivee` jours.
+CREATE TABLE acompte (
+    id                INTEGER PRIMARY KEY,
+    pourcentage       INTEGER NOT NULL CHECK (pourcentage BETWEEN 0 AND 100),
+    arrondi           INTEGER NOT NULL CHECK (arrondi > 0),
+    joursAvantArrivee INTEGER NOT NULL CHECK (joursAvantArrivee >= 0)
+);
